@@ -13,6 +13,26 @@ const averageSun = computed(() => {
 <template>
   <aside class="panel">
     <h2>Simulation</h2>
+    <section class="drawing-tools">
+      <h3>Parcelle</h3>
+      <p class="note">Activez le trace puis touchez la carte pour poser des points du contour.</p>
+      <button
+        type="button"
+        class="secondary"
+        v-if="!store.drawingMode"
+        @click="store.startDrawingPolygon"
+      >
+        Commencer le trace
+      </button>
+      <div v-else class="draw-actions">
+        <button type="button" class="secondary" @click="store.removeLastDraftPoint">Retirer le dernier point</button>
+        <button type="button" @click="store.commitDraftPolygon" :disabled="!store.hasValidDraftPolygon">
+          Terminer le trace
+        </button>
+        <button type="button" class="secondary" @click="store.cancelDrawingPolygon">Annuler</button>
+        <p class="draft-status">{{ store.draftPolygon.length }} point(s) places</p>
+      </div>
+    </section>
 
     <label>
       Date
@@ -69,8 +89,19 @@ const averageSun = computed(() => {
       <p><span class="swatch shade"></span> Ombre · moins de 2h</p>
     </section>
 
+    <section class="recommendations">
+      <h3>Cultures recommandees</h3>
+      <p class="note" v-if="!store.cropRecommendations.length">Lancez une simulation pour voir les recommandations.</p>
+      <ul v-else>
+        <li v-for="item in store.cropRecommendations" :key="item.crop">
+          <strong>{{ item.crop }}</strong>
+          <span>{{ item.reason }}</span>
+        </li>
+      </ul>
+    </section>
+
     <p class="note">
-      Prototype: les bâtiments sont des obstacles de démonstration. La prochaine étape est l’import OSM/Overpass.
+      Prototype: les batiments sont des obstacles de demonstration. La prochaine etape est l import OSM/Overpass.
     </p>
   </aside>
 </template>

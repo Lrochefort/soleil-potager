@@ -22,6 +22,12 @@ export interface HexSunCell {
 
 export type SunlightCategory = 'full-sun' | 'partial-sun' | 'partial-shade' | 'shade';
 
+export interface CropRecommendation {
+  crop: string;
+  reason: string;
+  matchScore: number;
+}
+
 export interface SimulationOptions {
   date: string;
   stepMinutes: number;
