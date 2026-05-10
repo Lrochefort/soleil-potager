@@ -1,0 +1,29 @@
+{
+  "name": "soleil-potager",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Open-source garden sunlight mapper using hex cells, MapLibre, H3, Turf, and SunCalc.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@turf/turf": "^7.2.0",
+    "h3-js": "^4.1.0",
+    "maplibre-gl": "^4.7.1",
+    "pinia": "^2.3.0",
+    "suncalc": "^1.9.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8",
+    "vue-tsc": "^2.1.10"
+  }
+}
