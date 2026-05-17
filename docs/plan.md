@@ -6,38 +6,25 @@ Ce document détaille les étapes pour atteindre un MVP complet, basé sur `visi
 
 ## État actuel
 
-Le squelette fonctionnel est en place :
+Le MVP technique est bien avancé :
 
 - Vue 3 + Vite + Pinia + TypeScript ✅
 - MapLibre GL JS affiche une carte OpenStreetMap ✅
-- Tracé de contour de parcelle (mode dessin, points) ✅
+- Tracé de contour de parcelle (mode dessin, points, édition) ✅
 - Grille H3 hexagonale générée sur la parcelle ✅
-- Simulation d'ensoleillement par cellule (SunCalc + ombres de bâtiments) ✅
-- Heat map colorée par catégorie solaire ✅
+- Simulation d'ensoleillement par cellule (SunCalc + ombres) ✅
+- Exécution de simulation via Web Worker + fallback ✅
+- Timeline horaire avec lecture/pause ✅
+- Simulation journée complète avec prise en compte de la nuit ✅
+- Heat map agrégée + vue instantanée horaire ✅
 - Recommandations de cultures de base ✅
 - Panneau de contrôle (date, résolution, pas de temps) ✅
 
 ---
 
-## Ce qui manque pour le MVP
+## Ce qui manque pour un MVP complet produit
 
-### Phase 1 — Tracé tactile fluide (priorité haute)
-
-**Problème :** le tracé actuel est point par point au clic. La vision exige de pouvoir tracer avec le doigt de façon continue.
-
-**Tâches :**
-
-1. `SunMap.vue` — détecter `touchstart` / `touchmove` / `touchend` et `pointerdown` / `pointermove` / `pointerup` sur la carte MapLibre.
-2. Ajouter dans `gardenStore.ts` une action `setDraftPolygon(points: LatLng[])` pour écraser la totalité du brouillon d'un coup (utile pour le tracé continu).
-3. Dans `SunMap.vue`, pendant le tracé tactile : convertir les coordonnées écran en `LatLng` via `map.unproject()` et appeler `setDraftPolygon` à chaque déplacement.
-4. Afficher le brouillon en cours en temps réel sur la carte (source GeoJSON dédiée `draft-layer`).
-5. Simplifier automatiquement le polygone tracé (Douglas-Peucker via `@turf/simplify`) avant de le valider, pour éviter les polygones trop denses.
-
-**Fichiers concernés :** `src/components/SunMap.vue`, `src/stores/gardenStore.ts`
-
----
-
-### Phase 2 — Obstacles manuels (arbres, clôtures, abris) (priorité haute)
+### Phase 1 — Obstacles manuels complets (priorité haute)
 
 **Problème :** il n'existe aujourd'hui qu'un obstacle de démo codé en dur. Les utilisateurs doivent pouvoir ajouter leurs propres obstacles.
 
@@ -59,7 +46,7 @@ Le squelette fonctionnel est en place :
 
 ---
 
-### Phase 3 — Niveaux de confiance et corrections manuelles (priorité moyenne)
+### Phase 2 — Niveaux de confiance et corrections manuelles (priorité moyenne)
 
 **Problème :** la vision impose d'afficher les niveaux de confiance et de permettre la correction manuelle à partir d'observations terrain.
 
@@ -78,7 +65,7 @@ Le squelette fonctionnel est en place :
 
 ---
 
-### Phase 4 — Import OSM des bâtiments environnants (priorité moyenne)
+### Phase 3 — Import OSM des bâtiments environnants (priorité moyenne)
 
 **Problème :** les obstacles de bâtiments sont actuellement entrés manuellement. L'import depuis OSM/Overpass permettrait l'auto-détection.
 
@@ -96,7 +83,7 @@ Le squelette fonctionnel est en place :
 
 ---
 
-### Phase 5 — Comparaison saisonnière (priorité moyenne)
+### Phase 4 — Comparaison saisonnière (priorité moyenne)
 
 **Problème :** la vue actuelle est limitée à une seule date. La vision prévoit une comparaison saisonnière.
 
@@ -111,7 +98,7 @@ Le squelette fonctionnel est en place :
 
 ---
 
-### Phase 6 — Recommandations de cultures enrichies (priorité basse)
+### Phase 5 — Recommandations de cultures enrichies (priorité basse)
 
 **Problème :** `crops.ts` fournit des recommandations basiques. Les enrichir avec plus de cultures et des détails.
 
@@ -127,7 +114,7 @@ Le squelette fonctionnel est en place :
 
 ---
 
-### Phase 7 — Export et partage (priorité basse)
+### Phase 6 — Export et partage (priorité basse)
 
 **Objectif :** permettre d'exporter ou partager les résultats.
 
@@ -142,7 +129,7 @@ Le squelette fonctionnel est en place :
 
 ---
 
-### Phase 8 — PWA hors ligne (priorité basse)
+### Phase 7 — PWA hors ligne (priorité basse)
 
 **Objectif :** utiliser l'app sans connexion sur le terrain.
 
@@ -160,15 +147,14 @@ Le squelette fonctionnel est en place :
 ## Ordre de réalisation recommandé
 
 | Priorité | Phase | Effort estimé |
-|----------|-------|--------------|
-| 1 | Phase 1 — Tracé tactile | S (1-2 jours) |
-| 2 | Phase 2 — Obstacles manuels | M (2-3 jours) |
-| 3 | Phase 4 — Import OSM | M (2 jours) |
-| 4 | Phase 3 — Confiance & corrections | S (1-2 jours) |
-| 5 | Phase 5 — Comparaison saisonnière | M (2-3 jours) |
-| 6 | Phase 6 — Cultures enrichies | S (1 jour) |
-| 7 | Phase 7 — Export / partage | S (1-2 jours) |
-| 8 | Phase 8 — PWA hors ligne | S (1 jour) |
+| -------- | ----- | ------------- |
+| 1 | Phase 1 — Obstacles manuels complets | M (2-3 jours) |
+| 2 | Phase 2 — Confiance & corrections | S (1-2 jours) |
+| 3 | Phase 3 — Import OSM | M (2 jours) |
+| 4 | Phase 4 — Comparaison saisonnière | M (2-3 jours) |
+| 5 | Phase 5 — Cultures enrichies | S (1 jour) |
+| 6 | Phase 6 — Export / partage | S (1-2 jours) |
+| 7 | Phase 7 — PWA hors ligne | S (1 jour) |
 
 ---
 
@@ -180,3 +166,20 @@ Le squelette fonctionnel est en place :
 - L'interface doit rester utilisable par une personne non technique sur mobile.
 - Taille des bundles : éviter les bibliothèques lourdes inutiles (préférer `@turf/...` atomique plutôt que `@turf/turf` complet).
 
+---
+
+## English companion (summary)
+
+### Current status
+
+- Core MVP simulation stack is implemented (map drawing, H3 simulation, worker execution, hourly timeline, night-slot handling).
+
+### Remaining roadmap priorities
+
+1. Full manual obstacle management.
+2. Confidence badges and manual cell overrides.
+3. OSM/Overpass building import.
+4. Seasonal comparison mode.
+5. Richer crop recommendation dataset.
+6. Export/share capabilities.
+7. Offline PWA support.

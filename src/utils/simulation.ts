@@ -1,4 +1,4 @@
-import type { BuildingObstacle, HexSunCell, LatLng, SimulationOptions, SunlightCategory } from '../types/garden';
+import type { BuildingObstacle, HexSunCell, LatLng, SimulationOptions, SunlightCategory, TimeSlot } from '../types/garden';
 import { buildH3CellsForPolygon, centroid, h3BoundaryAsLatLng, h3CenterAsLatLng, pointInAnyShadow, projectBuildingShadow } from './geo';
 import { getSolarSamples } from './sun';
 
@@ -18,16 +18,36 @@ export function runSunlightSimulation(
   const samples = getSolarSamples(options.date, location, options.stepMinutes);
   const h3Cells = buildH3CellsForPolygon(gardenPolygon, options.h3Resolution);
 
+  // Pre-compute shadows once per solar sample, not once per cell.
+  // Reduces complexity from O(cells × samples × obstacles)
+  // to O(samples × obstacles) + O(cells × samples).
+  const shadowsPerSample = samples.map((sample) => {
+    if (sample.altitudeRadians <= 0) return [];
+    return obstacles.map((obstacle) => projectBuildingShadow(obstacle, sample));
+  });
+
   return h3Cells.map(h3Index => {
     const center = h3CenterAsLatLng(h3Index);
     let sunlightMinutes = 0;
     let shadeMinutes = 0;
+    const timeline: TimeSlot[] = [];
 
-    for (const sample of samples) {
-      const shadows = obstacles.map(obstacle => projectBuildingShadow(obstacle, sample));
-      const shaded = pointInAnyShadow(center, shadows);
-      if (shaded) shadeMinutes += options.stepMinutes;
-      else sunlightMinutes += options.stepMinutes;
+    for (let i = 0; i < samples.length; i++) {
+      const sample = samples[i]!;
+      const sunDown = sample.altitudeRadians <= 0;
+      const shaded = sunDown || pointInAnyShadow(center, shadowsPerSample[i]!);
+      if (shaded) {
+        shadeMinutes += options.stepMinutes;
+      } else {
+        sunlightMinutes += options.stepMinutes;
+      }
+      // Build timeline slot
+      const d = sample.time;
+      timeline.push({
+        timeIso: d.toISOString(),
+        minuteOfDay: d.getHours() * 60 + d.getMinutes(),
+        sunlit: !shaded,
+      });
     }
 
     return {
@@ -37,6 +57,7 @@ export function runSunlightSimulation(
       sunlightMinutes,
       shadeMinutes,
       category: categorizeSunlight(sunlightMinutes),
+      timeline,
     };
   });
 }

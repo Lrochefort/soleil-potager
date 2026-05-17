@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useGardenStore } from '../stores/gardenStore';
+import TimelineSlider from './TimelineSlider.vue';
 
 const store = useGardenStore();
 const totalCells = computed(() => store.cells.length);
@@ -48,12 +49,15 @@ const averageSun = computed(() => {
       <input
         type="range"
         min="10"
-        max="13"
+        max="15"
         :value="store.options.h3Resolution"
         @input="store.updateResolution(Number(($event.target as HTMLInputElement).value))"
       />
       <span>{{ store.options.h3Resolution }}</span>
     </label>
+    <p v-if="store.options.h3Resolution >= 14" class="note">
+      ⚠︎ Résolution élevée — le calcul peut prendre quelques secondes.
+    </p>
 
     <label>
       Pas de temps
@@ -68,7 +72,16 @@ const averageSun = computed(() => {
       </select>
     </label>
 
-    <button type="button" @click="store.simulate">Recalculer</button>
+    <div class="simulate-actions">
+      <button type="button" @click="store.simulate" :disabled="store.isSimulating">
+        {{ store.isSimulating ? 'Calcul…' : 'Recalculer' }}
+      </button>
+      <button type="button" class="secondary" @click="store.abortSimulation" :disabled="!store.isSimulating">
+        Arrêter
+      </button>
+    </div>
+
+    <TimelineSlider />
 
     <div class="stats">
       <div>
@@ -80,14 +93,6 @@ const averageSun = computed(() => {
         <span>soleil moyen</span>
       </div>
     </div>
-
-    <section class="legend">
-      <h3>Légende</h3>
-      <p><span class="swatch full-sun"></span> Plein soleil · 6h+</p>
-      <p><span class="swatch partial-sun"></span> Mi-soleil · 4h–6h</p>
-      <p><span class="swatch partial-shade"></span> Mi-ombre · 2h–4h</p>
-      <p><span class="swatch shade"></span> Ombre · moins de 2h</p>
-    </section>
 
     <section class="recommendations">
       <h3>Cultures recommandees</h3>

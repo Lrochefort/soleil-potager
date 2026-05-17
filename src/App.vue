@@ -7,7 +7,7 @@ import SunMap from './components/SunMap.vue';
 <template>
   <AppHeader />
   <main class="layout">
-    <ControlPanel />
     <SunMap />
+    <ControlPanel />
   </main>
 </template>
