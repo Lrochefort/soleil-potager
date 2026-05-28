@@ -1,79 +1,88 @@
-# SoleilPotager Vision
+# Vision SoleilPotager
 
-SoleilPotager is an open-source web application for community gardeners.
+SoleilPotager est une application web open source pour les jardins communautaires.
 
-The goal is to help non-technical gardening members understand sunlight exposure across a shared garden space.
+L'objectif est d'aider des membres jardiniers non techniques a comprendre l'exposition solaire sur une parcelle partagee.
 
-## Core idea
+## Idee centrale
 
-Users can draw or select a garden area on a map, then generate an estimated daily sunlight map.
+Les utilisateurs peuvent tracer ou selectionner une zone de jardin sur une carte, puis generer une estimation quotidienne de l'ensoleillement.
 
-The app should support:
+L'application doit prendre en charge :
 
-- drawing a garden boundary;
-- generating hexagonal cells over the selected area;
-- estimating sunlight exposure per cell;
-- showing daily and seasonal sunlight heat maps;
-- estimating shadows from nearby buildings;
-- allowing users to manually add trees, fences, sheds, pergolas, and other obstacles;
-- recommending suitable crops based on sunlight exposure.
+- le trace d'une parcelle ;
+- la generation de cellules hexagonales sur la zone ;
+- l'estimation de l'ensoleillement par cellule ;
+- l'affichage d'une heat map quotidienne et d'une lecture horaire ;
+- l'estimation des ombres de batiments proches ;
+- l'ajout manuel d'obstacles (arbres, clotures, cabanons, pergolas) dans la feuille de route ;
+- des recommandations de cultures selon l'ensoleillement.
 
-## Design principles
+## Principes de design
 
-- Open-source first.
-- Avoid vendor lock-in.
-- Prefer OpenStreetMap / MapLibre over Google Maps.
-- Prefer explainable approximations over black-box precision.
-- Keep the interface usable by non-technical gardeners.
-- Always show confidence levels for calculated results.
-- Support manual correction from real-world observations.
+- Open source d'abord.
+- Eviter le verrouillage fournisseur.
+- Privilegier OpenStreetMap / MapLibre plutot que Google Maps.
+- Preferer des approximations explicables a une precision opaque.
+- Garder une interface utilisable par des personnes non techniques.
+- Afficher un niveau de confiance pour les resultats calcules.
+- Permettre la correction manuelle depuis les observations terrain.
 
-## Technical direction
+## Direction technique
 
-Frontend:
+Frontend :
 
 - Vue 3
 - TypeScript
 - Vite
 - Pinia
 
-Mapping:
+Cartographie :
 
 - MapLibre GL JS
-- OpenStreetMap tiles
+- Tuiles OpenStreetMap
 
-Geospatial:
+Geospatial :
 
 - Turf.js
-- H3 hexagonal grid
+- Grille hexagonale H3
 
-Solar calculation:
+Calcul solaire :
 
 - SunCalc
 
-Shadow simulation:
+Simulation d'ombres :
 
-- Estimate sun position by date/time.
-- Estimate building heights from OpenStreetMap tags.
-- Project approximate shadows on the ground.
-- Intersect shadows with garden hex cells.
-- Accumulate sunlight minutes per cell.
+- Estimer la position solaire selon date/heure.
+- Estimer les hauteurs de batiments a partir de tags OpenStreetMap.
+- Projeter des ombres approximatives au sol.
+- Intersecter les ombres avec les cellules hex.
+- Accumuler les minutes d'ensoleillement par cellule.
 
-## MVP goal
+## Objectif MVP
 
-The first working MVP should let a user:
+Le premier MVP doit permettre de :
 
-1. open a map;
-2. draw a garden boundary;
-    - We should be able to trace the boundry with our finger;
-3. generate hexagonal cells;
-4. select a date;
-5. simulate sunlight exposure;
-6. display a heat map;
-7. show basic crop recommendations.
+1. ouvrir une carte ;
+2. tracer une parcelle ;
+   - Le trace au doigt doit etre possible ;
+3. generer des cellules hexagonales ;
+4. choisir une date ;
+5. simuler l'exposition solaire ;
+6. afficher une heat map ;
+7. parcourir les horaires via une timeline ;
+8. afficher des recommandations de cultures de base.
 
-## Important limitation
+## Limitation importante
 
-The app does not need to be scientifically perfect.
+L'application n'a pas besoin d'etre scientifiquement parfaite.
 
-It should be useful enough to help gardeners make better decisions.
+Elle doit etre suffisamment utile pour aider a la decision.
+
+## English companion
+
+SoleilPotager is an open-source web app for community gardeners.
+
+It helps non-technical users estimate sunlight by hex cell across a garden area, with map drawing, daily aggregate heatmap, and hourly timeline playback.
+
+Current roadmap items include richer obstacle management, OSM imports, manual confidence/override workflows, seasonal comparison, and exports.
