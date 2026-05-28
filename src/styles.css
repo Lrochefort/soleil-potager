@@ -163,6 +163,139 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   font-weight: 600;
 }
 .timeline-reset:hover { background: #cbd5e1; }
+
+.weather-status {
+  min-height: 1.4rem;
+  font-size: .88rem;
+  margin: .4rem 0 .8rem;
+}
+.weather-loading { color: #475569; }
+.weather-error { color: #b45309; }
+.weather-ok { color: #166534; }
+
+/* --- Obstacle panel --- */
+.obstacle-panel {
+  margin-top: 1rem;
+  padding: .9rem;
+  border-radius: .75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.obstacle-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .6rem;
+}
+
+.obstacle-panel h3 { margin: 0; font-size: 1rem; }
+
+.obstacle-add-btn {
+  width: auto;
+  padding: .3rem .75rem;
+  font-size: .85rem;
+  font-weight: 700;
+  border-radius: .5rem;
+}
+
+.obstacle-form {
+  margin-bottom: .75rem;
+  padding: .75rem;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: .65rem;
+}
+
+.obstacle-form h4 {
+  margin: 0 0 .6rem;
+  font-size: .95rem;
+}
+
+.obstacle-form label {
+  margin: .5rem 0;
+  font-size: .9rem;
+}
+
+.obstacle-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .5rem;
+  margin-top: .75rem;
+}
+
+.obstacle-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: .45rem;
+}
+
+.obstacle-item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .55rem .6rem;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: .6rem;
+}
+
+.obstacle-item-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: .15rem;
+}
+
+.obstacle-name {
+  font-weight: 700;
+  font-size: .9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.obstacle-meta {
+  font-size: .78rem;
+  color: #64748b;
+}
+
+.obstacle-item-actions {
+  display: flex;
+  gap: .3rem;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: .95rem;
+  border-radius: .45rem;
+  line-height: 1;
+}
+
+.danger {
+  background: #dc2626;
+}
+.danger:hover { background: #b91c1c; }
+
+/* Confidence badges */
+.confidence {
+  display: inline-block;
+  padding: .1rem .4rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.confidence-manual  { background: #dcfce7; color: #166534; }
+.confidence-estimated { background: #fef3c7; color: #92400e; }
+.confidence-unknown { background: #fee2e2; color: #991b1b; }
+
 .map-shell {
   position: relative;
   width: 100%;

@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import maplibregl, { type GeoJSONSource, type Map } from 'maplibre-gl';
 import type { FeatureCollection, Point, Polygon } from 'geojson';
 import { useGardenStore } from '../stores/gardenStore';
-import { closeRing } from '../utils/geo';
+import { closeRing, effectiveFootprint, OBSTACLE_COLORS } from '../utils/geo';
 
 const store = useGardenStore();
 let map: Map | null = null;
@@ -363,16 +363,43 @@ function draftPointsFeatureCollection(): FeatureCollection<Point> {
   };
 }
 
+function obstacleFeatureCollection(): FeatureCollection<Polygon> {
+  return {
+    type: 'FeatureCollection',
+    features: store.obstacles
+      .map(obstacle => {
+        const fp = effectiveFootprint(obstacle);
+        if (fp.length < 3) return null;
+        return {
+          type: 'Feature' as const,
+          properties: {
+            id: obstacle.id,
+            name: obstacle.name,
+            color: OBSTACLE_COLORS[obstacle.type],
+            label: obstacle.name,
+          },
+          geometry: {
+            type: 'Polygon' as const,
+            coordinates: [closeRing(fp)],
+          },
+        };
+      })
+      .filter(Boolean) as FeatureCollection<Polygon>['features'],
+  };
+}
+
 function updateSources(): void {
   if (!map) return;
   const hexSource = map.getSource('hex-cells') as GeoJSONSource | undefined;
   const gardenSource = map.getSource('garden') as GeoJSONSource | undefined;
   const draftSource = map.getSource('garden-draft') as GeoJSONSource | undefined;
   const draftPointsSource = map.getSource('garden-draft-points') as GeoJSONSource | undefined;
+  const obstacleSource = map.getSource('obstacles') as GeoJSONSource | undefined;
   hexSource?.setData(hexFeatureCollection());
   gardenSource?.setData(gardenFeatureCollection());
   draftSource?.setData(draftFeatureCollection());
   draftPointsSource?.setData(draftPointsFeatureCollection());
+  obstacleSource?.setData(obstacleFeatureCollection());
 }
 
 onMounted(() => {
@@ -413,6 +440,36 @@ onMounted(() => {
       type: 'line',
       source: 'garden',
       paint: { 'line-color': '#064e3b', 'line-width': 3 },
+    });
+
+    map?.addSource('obstacles', { type: 'geojson', data: obstacleFeatureCollection() });
+    map?.addLayer({
+      id: 'obstacles-fill',
+      type: 'fill',
+      source: 'obstacles',
+      paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.35 },
+    });
+    map?.addLayer({
+      id: 'obstacles-outline',
+      type: 'line',
+      source: 'obstacles',
+      paint: { 'line-color': ['get', 'color'], 'line-width': 1.5 },
+    });
+
+    // Obstacle hover popup
+    const obstaclePopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
+    map?.on('mouseenter', 'obstacles-fill', (e) => {
+      if (!map) return;
+      map.getCanvas().style.cursor = 'pointer';
+      const feature = e.features?.[0];
+      if (!feature) return;
+      const name = feature.properties?.name as string ?? '';
+      obstaclePopup.setLngLat(e.lngLat).setHTML(`<strong>${name}</strong>`).addTo(map);
+    });
+    map?.on('mouseleave', 'obstacles-fill', () => {
+      if (!map) return;
+      map.getCanvas().style.cursor = '';
+      obstaclePopup.remove();
     });
 
     map?.addSource('hex-cells', { type: 'geojson', data: hexFeatureCollection() });
@@ -528,6 +585,7 @@ watch(() => store.draftPolygon.length, () => {
 watch(() => store.cells, updateSources, { deep: true });
 watch(() => store.gardenPolygon, updateSources, { deep: true });
 watch(() => store.draftPolygon, updateSources, { deep: true });
+watch(() => store.obstacles, updateSources, { deep: true });
 watch(() => store.currentTimeIndex, updateSources);
 </script>
 

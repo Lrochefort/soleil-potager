@@ -1,7 +1,7 @@
 import * as turf from '@turf/turf';
 import { polygonToCells, cellToBoundary, cellToLatLng } from 'h3-js';
 import type { Feature, Polygon } from 'geojson';
-import type { BuildingObstacle, LatLng } from '../types/garden';
+import type { BuildingObstacle, LatLng, ObstacleType } from "../types/garden";
 import { estimateShadowLengthMeters, type SolarSample } from './sun';
 
 export function latLngToLngLat(point: LatLng): [number, number] {
@@ -46,13 +46,51 @@ export function h3CenterAsLatLng(h3Index: string): LatLng {
   return { lat, lng };
 }
 
+/** Colour used to render each obstacle type on the map. */
+export const OBSTACLE_COLORS: Record<ObstacleType, string> = {
+  building: '#64748b',
+  tree: '#16a34a',
+  fence: '#92400e',
+  shed: '#7c3aed',
+  pergola: '#0891b2',
+};
+
+/**
+ * Returns a 12-sided polygon approximating a circle centred at `center`
+ * with the given radius in metres.
+ */
+export function circleFootprint(center: LatLng, radiusMeters: number, sides = 12): LatLng[] {
+  const cosLat = Math.cos(center.lat * Math.PI / 180);
+  return Array.from({ length: sides }, (_, i) => {
+    const angle = (2 * Math.PI * i) / sides;
+    return {
+      lat: center.lat + (radiusMeters * Math.sin(angle)) / 111_320,
+      lng: center.lng + (radiusMeters * Math.cos(angle)) / (111_320 * cosLat),
+    };
+  });
+}
+
+/**
+ * Returns the effective polygon footprint for an obstacle.
+ * For trees, generates a circle approximation from footprint[0] + radiusMeters.
+ */
+export function effectiveFootprint(obstacle: BuildingObstacle): LatLng[] {
+  if (obstacle.type === 'tree' && obstacle.radiusMeters && obstacle.footprint[0]) {
+    return circleFootprint(obstacle.footprint[0], obstacle.radiusMeters);
+  }
+  return obstacle.footprint;
+}
+
 export function projectBuildingShadow(obstacle: BuildingObstacle, sample: SolarSample): Feature<Polygon> | null {
   const shadowLength = estimateShadowLengthMeters(obstacle.heightMeters, sample.altitudeRadians);
   if (!Number.isFinite(shadowLength) || shadowLength <= 0) return null;
 
+  const fp = effectiveFootprint(obstacle);
+  if (fp.length < 3) return null;
+
   // Shadow goes opposite the sun bearing.
   const shadowBearing = (sample.azimuthDegreesFromNorth + 180) % 360;
-  const source = toPolygon(obstacle.footprint);
+  const source = toPolygon(fp);
   const shifted = turf.transformTranslate(source, shadowLength / 1000, shadowBearing, { units: 'kilometers' });
 
   // Convex hull is a simple approximation of the swept shadow volume.

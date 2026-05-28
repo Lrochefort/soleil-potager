@@ -3,9 +3,10 @@ import { computed, ref } from 'vue';
 import { polygon as turfPolygon, simplify } from '@turf/turf';
 import type { BuildingObstacle, CropRecommendation, HexSunCell, LatLng, SimulationOptions } from '../types/garden';
 import { recommendCrops } from '../utils/crops';
-import { closeRing } from '../utils/geo';
+import { closeRing, centroid } from "../utils/geo";
 import type { SimulationWorkerRequest, SimulationWorkerResponse } from '../workers/simulation.worker';
 import { runSunlightSimulation } from '../utils/simulation';
+import { fetchWeatherHourly } from "../utils/weather";
 
 const defaultGardenPolygon: LatLng[] = [
   { lat: 45.52795, lng: -73.59225 },
@@ -18,6 +19,7 @@ const defaultObstacles: BuildingObstacle[] = [
   {
     id: 'demo-building-west',
     name: 'Bâtiment démo ouest',
+    type: 'building',
     heightMeters: 9,
     confidence: 'estimated',
     footprint: [
@@ -41,6 +43,8 @@ export const useGardenStore = defineStore('garden', () => {
   });
   const cells = ref<HexSunCell[]>([]);
   const isSimulating = ref(false);
+  const isLoadingWeather = ref(false);
+  const weatherError = ref<string | null>(null);
 
   // --- Timeline state ---
   /** ISO time strings for each solar slot (from the last simulation run) */
@@ -94,7 +98,9 @@ export const useGardenStore = defineStore('garden', () => {
       obstacles: obstacles.value.map((obstacle) => ({
         id: obstacle.id,
         name: obstacle.name,
+        type: obstacle.type,
         heightMeters: Number(obstacle.heightMeters),
+        radiusMeters: obstacle.radiusMeters,
         confidence: obstacle.confidence,
         footprint: obstacle.footprint.map(toPlainLatLng),
       })),
@@ -102,17 +108,50 @@ export const useGardenStore = defineStore('garden', () => {
         date: options.value.date,
         stepMinutes: Number(options.value.stepMinutes),
         h3Resolution: Number(options.value.h3Resolution),
+        weatherHourly: options.value.weatherHourly,
       },
     };
   }
 
-  function simulate(): void {
+  function addObstacle(obstacle: Omit<BuildingObstacle, 'id'>): void {
+    obstacles.value = [...obstacles.value, { ...obstacle, id: crypto.randomUUID() }];
+    void simulate();
+  }
+
+  function updateObstacle(updated: BuildingObstacle): void {
+    obstacles.value = obstacles.value.map(o => o.id === updated.id ? updated : o);
+    void simulate();
+  }
+
+  function removeObstacle(id: string): void {
+    obstacles.value = obstacles.value.filter(o => o.id !== id);
+    void simulate();
+  }
+
+  async function simulate(): Promise<void> {
     if (!hasValidPolygon.value) {
       cells.value = [];
       slotTimes.value = [];
       currentTimeIndex.value = -1;
       return;
     }
+
+    // Fetch weather before starting the worker.
+    isLoadingWeather.value = true;
+    weatherError.value = null;
+    try {
+      const location = centroid(gardenPolygon.value);
+      options.value.weatherHourly = await fetchWeatherHourly(
+        options.value.date,
+        location,
+      );
+    } catch (err) {
+      weatherError.value = err instanceof Error ? err.message : String(err);
+      options.value.weatherHourly = undefined;
+    } finally {
+      isLoadingWeather.value = false;
+    }
+
     isSimulating.value = true;
     clearSimulationTimeout();
 
@@ -271,6 +310,8 @@ export const useGardenStore = defineStore('garden', () => {
     options,
     cells,
     isSimulating,
+    isLoadingWeather,
+    weatherError,
     slotTimes,
     currentTimeIndex,
     currentTimeLabel,
@@ -280,6 +321,9 @@ export const useGardenStore = defineStore('garden', () => {
     cropRecommendations,
     simulate,
     abortSimulation,
+    addObstacle,
+    updateObstacle,
+    removeObstacle,
     setTimeIndex,
     updateDate,
     updateResolution,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { recommendCrops } from './crops';
-import { categorizeSunlight } from './simulation';
+import { categorizeSunlight, runSunlightSimulation } from "./simulation";
 import { estimateShadowLengthMeters, getSolarSamples } from "./sun";
 
 describe('sunlight categorization', () => {
@@ -10,6 +10,89 @@ describe('sunlight categorization', () => {
 
   it('categorizes shade under 2 hours', () => {
     expect(categorizeSunlight(119)).toBe('shade');
+  });
+});
+
+const gardenPolygon = [
+  { lat: 45.52795, lng: -73.59225 },
+  { lat: 45.52812, lng: -73.59092 },
+  { lat: 45.52743, lng: -73.59072 },
+  { lat: 45.52726, lng: -73.59202 },
+];
+
+describe("weather attenuation", () => {
+  it("without weatherHourly behaves identically to current geometric mode", () => {
+    const withoutWeather = runSunlightSimulation(gardenPolygon, [], {
+      date: "2026-06-21",
+      stepMinutes: 30,
+      h3Resolution: 11,
+    });
+    const withEmptyWeather = runSunlightSimulation(gardenPolygon, [], {
+      date: "2026-06-21",
+      stepMinutes: 30,
+      h3Resolution: 11,
+      weatherHourly: undefined,
+    });
+    expect(withoutWeather[0]?.sunlightMinutes).toBeCloseTo(
+      withEmptyWeather[0]?.sunlightMinutes ?? 0,
+      1,
+    );
+  });
+
+  it("full cloud cover (100%) reduces effective sunlight minutes to zero", () => {
+    const allCloudy = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      cloudCoverPct: 100,
+    }));
+    const cells = runSunlightSimulation(gardenPolygon, [], {
+      date: "2026-06-21",
+      stepMinutes: 30,
+      h3Resolution: 11,
+      weatherHourly: allCloudy,
+    });
+    for (const cell of cells) {
+      expect(cell.sunlightMinutes).toBeCloseTo(0, 1);
+    }
+  });
+
+  it("50% cloud cover halves the effective sunlight minutes compared to no weather", () => {
+    const halfCloudy = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      cloudCoverPct: 50,
+    }));
+    const clear = runSunlightSimulation(gardenPolygon, [], {
+      date: "2026-06-21",
+      stepMinutes: 30,
+      h3Resolution: 11,
+    });
+    const cloudy = runSunlightSimulation(gardenPolygon, [], {
+      date: "2026-06-21",
+      stepMinutes: 30,
+      h3Resolution: 11,
+      weatherHourly: halfCloudy,
+    });
+    for (let i = 0; i < clear.length; i++) {
+      const clearMinutes = clear[i]?.sunlightMinutes ?? 0;
+      const cloudyMinutes = cloudy[i]?.sunlightMinutes ?? 0;
+      expect(cloudyMinutes).toBeCloseTo(clearMinutes * 0.5, 1);
+    }
+  });
+
+  it("stores cloudCoverPct on sunlit TimeSlots when weatherHourly is provided", () => {
+    const weatherHourly = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      cloudCoverPct: 60,
+    }));
+    const cells = runSunlightSimulation(gardenPolygon, [], {
+      date: "2026-06-21",
+      stepMinutes: 30,
+      h3Resolution: 11,
+      weatherHourly,
+    });
+    const sunlitSlots = cells[0]?.timeline.filter((s) => s.sunlit) ?? [];
+    for (const slot of sunlitSlots) {
+      expect(slot.cloudCoverPct).toBe(60);
+    }
   });
 });
 

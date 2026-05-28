@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useGardenStore } from '../stores/gardenStore';
 import TimelineSlider from './TimelineSlider.vue';
+import ObstaclePanel from './ObstaclePanel.vue';
 
 const store = useGardenStore();
 const totalCells = computed(() => store.cells.length);
@@ -73,15 +74,27 @@ const averageSun = computed(() => {
     </label>
 
     <div class="simulate-actions">
-      <button type="button" @click="store.simulate" :disabled="store.isSimulating">
-        {{ store.isSimulating ? 'Calcul…' : 'Recalculer' }}
+      <button type="button" @click="store.simulate" :disabled="store.isSimulating || store.isLoadingWeather">
+        {{ store.isLoadingWeather ? 'Météo…' : store.isSimulating ? 'Calcul…' : 'Recalculer' }}
       </button>
       <button type="button" class="secondary" @click="store.abortSimulation" :disabled="!store.isSimulating">
         Arrêter
       </button>
     </div>
 
+    <div class="weather-status">
+      <span v-if="store.isLoadingWeather" class="weather-loading">⏳ Récupération de la météo…</span>
+      <span v-else-if="store.weatherError" class="weather-error" :title="store.weatherError">
+        ⚠ Météo indisponible — simulation géométrique
+      </span>
+      <span v-else-if="store.options.weatherHourly" class="weather-ok">
+        ☁ Couvert nuageux inclus
+      </span>
+    </div>
+
     <TimelineSlider />
+
+    <ObstaclePanel />
 
     <div class="stats">
       <div>
@@ -104,9 +117,5 @@ const averageSun = computed(() => {
         </li>
       </ul>
     </section>
-
-    <p class="note">
-      Prototype: les batiments sont des obstacles de demonstration. La prochaine etape est l import OSM/Overpass.
-    </p>
   </aside>
 </template>

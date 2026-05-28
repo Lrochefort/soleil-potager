@@ -19,6 +19,7 @@ Le MVP technique est bien avancé :
 - Heat map agrégée + vue instantanée horaire ✅
 - Recommandations de cultures de base ✅
 - Panneau de contrôle (date, résolution, pas de temps) ✅
+- Intégration météo (couvert nuageux) avec atténuation de luminosité ✅
 
 ---
 
