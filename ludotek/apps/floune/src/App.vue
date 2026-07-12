@@ -7,6 +7,8 @@ import { ELIMINATION_SCORE } from '@/game/rules'
 import { useGameStore } from '@/stores/game'
 
 const game = useGameStore()
+// @ts-expect-error - version injected by Vite define
+const version = __APP_VERSION__
 </script>
 
 <template>
@@ -26,7 +28,10 @@ const game = useGameStore()
         </p>
       </template>
       <template #footer>
-        <Button label="New game" icon="pi pi-play" @click="game.newGame()" />
+        <div class="welcome-footer">
+          <Button label="New game" icon="pi pi-play" @click="game.newGame()" />
+          <span class="version">v{{ version }}</span>
+        </div>
       </template>
     </Card>
 
@@ -70,5 +75,18 @@ const game = useGameStore()
   font-size: 2rem;
   font-weight: 700;
   margin: 0;
+}
+
+.welcome-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.version {
+  font-size: 0.75rem;
+  color: var(--surface-500);
+  opacity: 0.6;
 }
 </style>
